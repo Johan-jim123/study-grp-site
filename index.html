@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study group</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --washi: #fbfcf8; --sumi: #1f3a2e; --moss: #5b8266; --matcha: #a9c48a;
+    --line: #bcd0b2; --mute: #5f7467; --koi: #e4572e; --sakura: #f4a7b9; --sakura-d: #c9506e; --hanko: #c8342c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Zen Kaku Gothic New", system-ui, sans-serif; color: var(--sumi);
+    background-color: #2a3723; min-height: 100vh;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='1.5'%3E%3Ccircle cx='90' cy='110' r='26'/%3E%3Ccircle cx='90' cy='110' r='48'/%3E%3Ccircle cx='90' cy='110' r='72'/%3E%3Ccircle cx='320' cy='300' r='20'/%3E%3Ccircle cx='320' cy='300' r='40'/%3E%3Ccircle cx='320' cy='300' r='64'/%3E%3C/g%3E%3C/svg%3E");
+    background-attachment: fixed;
+  }
+  [hidden] { display: none !important; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--koi); outline-offset: 2px; }
+  .serif { font-family: "Shippori Mincho", serif; }
+
+  .petal { position: fixed; top: -20px; width: 12px; height: 10px; background: var(--sakura); border-radius: 80% 0 80% 0; opacity: .75; z-index: 0; pointer-events: none; animation: fall linear infinite; }
+  @keyframes fall {
+    0% { transform: translate(0, -20px) rotate(0deg); }
+    50% { transform: translate(46px, 50vh) rotate(200deg); }
+    100% { transform: translate(-14px, 106vh) rotate(380deg); }
+  }
+  @keyframes bob { 50% { transform: translateY(-2px); } }
+  @media (prefers-reduced-motion: reduce) { .petal { display: none; } .fill { transition: none !important; } .gf { animation: none !important; } }
+
+  .hanko { display: inline-grid; place-items: center; width: 34px; height: 34px; background: var(--hanko); color: #fff; font-family: "Shippori Mincho", serif; font-weight: 700; font-size: 20px; border-radius: 4px; transform: rotate(-4deg); flex: none; }
+
+  #login { min-height: 100vh; display: grid; place-items: center; padding: 20px; position: relative; z-index: 1; }
+  .login-box { background: var(--washi); border: 1.5px solid var(--sumi); outline: 1px solid var(--moss); outline-offset: -7px; padding: 34px 32px; width: min(380px, 100%); display: grid; gap: 12px; text-align: center; }
+  .login-box .koi { width: 130px; height: 52px; margin: 0 auto; }
+  .login-box h1 { margin: 0; font-size: 30px; font-weight: 700; display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .login-box p { margin: 0 0 4px; color: var(--mute); font-size: 14px; line-height: 1.5; }
+  input { padding: 11px 12px; border: 1.5px solid var(--sumi); background: #fff; width: 100%; border-radius: 0; }
+  .btn { background: var(--sumi); color: #fff; border: 1.5px solid var(--sumi); padding: 11px 18px; font-weight: 700; }
+  .btn:hover { background: #2f5442; }
+  .btn.sakura { background: var(--sakura); color: var(--sumi); border-color: var(--sakura); }
+  .btn.sakura:hover { background: #f7bccb; }
+  .linkbtn { background: none; border: none; text-decoration: underline; padding: 0; color: var(--mute); }
+  #err { color: #b3261e; font-size: 14px; min-height: 18px; }
+  #demoBtn { margin-top: 2px; }
+
+  #app { position: relative; z-index: 1; }
+  .branch { position: absolute; top: 0; right: 0; width: 320px; height: 140px; pointer-events: none; z-index: 0; }
+  header { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 24px 28px 20px; }
+  header h1 { margin: 0; font-family: "Shippori Mincho", serif; font-size: clamp(22px, 4vw, 36px); font-weight: 700; display: flex; align-items: center; gap: 12px; color: #f3f7ea; }
+  .sub { margin: 8px 0 0 46px; display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; font-size: 13px; color: #c9d7be; }
+  .sub .serif { font-size: 17px; color: #f4c9d3; }
+  .who { display: flex; align-items: center; gap: 12px; font-weight: 500; background: rgba(251,252,248,.9); padding: 6px 14px; border-radius: 20px; }
+
+  .layout { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 330px; gap: 24px; padding: 0 28px 24px; align-items: start; }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; padding: 0 16px 20px; } header { padding: 16px; } .branch { width: 200px; height: 90px; } .sub { margin-left: 0; } .pondwrap { margin: 0 16px 120px !important; } .fw { display: none; } }
+  .panel { background: var(--washi); border: 1.5px solid var(--sumi); outline: 1px solid var(--moss); outline-offset: -7px; padding: 24px 24px; }
+  .panel h2 { margin: 0 0 14px; font-family: "Shippori Mincho", serif; font-size: 21px; font-weight: 700; }
+  .wish { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .wish .jp { font-family: "Shippori Mincho", serif; font-size: 18px; font-weight: 700; color: var(--hanko); }
+  .wish .en { font-size: 12px; color: var(--mute); }
+
+  .row { display: grid; grid-template-columns: 96px 1fr 52px; align-items: center; gap: 12px; padding: 5px 8px; }
+  .row.me { background: rgba(244,167,185,.22); }
+  .row .nm { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row.me .nm { font-weight: 700; }
+  .row .hr { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .empty { color: var(--mute); }
+
+  .tube { position: relative; height: 36px; border: 2px solid var(--sumi); border-radius: 999px; background: #e9f1e1; overflow: hidden; box-shadow: inset 0 3px 6px rgba(31,58,46,.2); }
+  .tube::after { content: ""; position: absolute; left: 16px; right: 16px; top: 5px; height: 5px; border-radius: 999px; background: rgba(255,255,255,.8); pointer-events: none; }
+  .fill { position: relative; height: 100%; min-width: 66px; border-radius: 999px; background: #a9d9c4; box-shadow: inset 0 -4px 6px rgba(31,90,70,.2); transition: width .5s ease; }
+  .gf { position: absolute; right: 3px; top: 50%; width: 56px; height: 30px; margin-top: -15px; animation: bob 2.4s ease-in-out infinite; }
+
+  .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+  .cal-head h2 { margin: 0; font-size: 18px; text-align: center; }
+  .cal-head h2 small { display: block; font-size: 12px; color: var(--mute); font-weight: 500; }
+  .cal-head button { background: none; border: 1.5px solid var(--sumi); width: 30px; height: 30px; flex: none; }
+  .cal-head button:hover { background: var(--matcha); }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .dow { font-size: 12px; color: var(--mute); text-align: center; }
+  .day { aspect-ratio: 1; display: grid; place-items: center; font-size: 13px; border: 1.5px solid var(--line); background: #fff; }
+  .day.done { border-color: transparent; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cg fill='%23f4a7b9' stroke='%23e58aa0' stroke-width='.4'%3E%3Cellipse cx='0' cy='-6' rx='4.4' ry='6'/%3E%3Cellipse cx='0' cy='-6' rx='4.4' ry='6' transform='rotate(72)'/%3E%3Cellipse cx='0' cy='-6' rx='4.4' ry='6' transform='rotate(144)'/%3E%3Cellipse cx='0' cy='-6' rx='4.4' ry='6' transform='rotate(216)'/%3E%3Cellipse cx='0' cy='-6' rx='4.4' ry='6' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2' fill='%23c9506e'/%3E%3C/svg%3E") center / 112% no-repeat; font-weight: 700; color: var(--sumi); text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+  .day.today { outline: 2px solid var(--koi); outline-offset: 1px; }
+  .day.future { color: var(--mute); background: transparent; border-style: dashed; }
+  .legend { margin: 14px 0 0; font-size: 13px; color: var(--mute); line-height: 1.5; }
+
+  .pondwrap { position: relative; z-index: 1; margin: 0 28px 120px; }
+  .pond { position: relative; height: 300px; border: 3px solid var(--moss); border-radius: 28px; overflow: hidden; background: #1d4a47; }
+  .pond svg { display: block; width: 100%; height: 100%; }
+  #pondIns { position: absolute; inset: 0; pointer-events: none; }
+  .ins { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #f5e6c4; opacity: .82; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .ins .jp { writing-mode: vertical-rl; font-family: "Shippori Mincho", serif; font-size: 18px; letter-spacing: .18em; font-weight: 500; }
+  .ins .en { font-size: 11px; max-width: 92px; text-align: center; line-height: 1.3; color: #d3e0c9; }
+
+  footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; background: #172a20; border-top: 1px solid var(--moss); color: #eef5e8; padding: 14px 28px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  footer label { font-weight: 500; }
+  footer input { width: 140px; border-color: var(--matcha); }
+  .fw { margin-left: auto; display: flex; gap: 10px; align-items: baseline; font-size: 12px; color: #b9c9ae; }
+  .fw .serif { font-size: 16px; color: #f4c9d3; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="blossom" viewBox="-12 -12 24 24">
+      <g fill="#f7b7c6" stroke="#e58aa0" stroke-width=".4">
+        <ellipse cx="0" cy="-6" rx="4.4" ry="6"/>
+        <ellipse cx="0" cy="-6" rx="4.4" ry="6" transform="rotate(72)"/>
+        <ellipse cx="0" cy="-6" rx="4.4" ry="6" transform="rotate(144)"/>
+        <ellipse cx="0" cy="-6" rx="4.4" ry="6" transform="rotate(216)"/>
+        <ellipse cx="0" cy="-6" rx="4.4" ry="6" transform="rotate(288)"/>
+      </g>
+      <circle r="2" fill="#c9506e"/>
+    </symbol>
+    <symbol id="koi" viewBox="0 0 120 48">
+      <path d="M16 24 C8 14 2 8 0 4 C6 12 6 20 10 24 C6 28 6 36 0 44 C2 40 8 34 16 24Z" fill="#e4572e"/>
+      <path d="M78 14 C74 6 66 4 62 6 C66 10 70 14 74 18Z" fill="#e4572e"/>
+      <path d="M78 34 C74 42 66 44 62 42 C66 38 70 34 74 30Z" fill="#e4572e"/>
+      <path d="M104 24 C96 10 70 8 48 16 C34 20 24 22 14 24 C24 26 34 28 48 32 C70 40 96 38 104 24Z" fill="#fff7ee" stroke="#e4572e" stroke-width="1"/>
+      <ellipse cx="44" cy="22" rx="13" ry="6" fill="#e4572e"/>
+      <ellipse cx="80" cy="26" rx="9" ry="5" fill="#e4572e"/>
+      <circle cx="96" cy="17" r="1.7" fill="#1f3a2e"/>
+      <circle cx="96" cy="31" r="1.7" fill="#1f3a2e"/>
+    </symbol>
+    <symbol id="goldfish" viewBox="0 0 64 34">
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="0 20 17;12 20 17;0 20 17;-12 20 17;0 20 17" dur="1s" repeatCount="indefinite"/>
+        <path d="M20 17 C12 8 4 3 0 2 C3 9 3 13 6 17 C3 21 3 25 0 32 C4 31 12 26 20 17Z" fill="#f08a1a" opacity=".92"/>
+        <path d="M18 17 C12 13 7 8 3 5 M18 17 C12 21 7 26 3 29" stroke="#c96a0c" stroke-width=".7" fill="none" opacity=".6"/>
+      </g>
+      <path d="M32 8 C34 1 42 0 46 3 C42 5 40 7 38 8Z" fill="#f08a1a" opacity=".92"/>
+      <path d="M20 17 C24 8 36 5 46 8 C56 11 62 15 63 17 C62 19 56 24 46 26 C36 29 24 26 20 17Z" fill="#f6a21e" stroke="#d98510" stroke-width=".6"/>
+      <path d="M25 21 C34 26 46 26 57 20 C50 25 36 28 25 21Z" fill="#ffd36b" opacity=".85"/>
+      <path d="M28 12 C34 8 42 8 48 10" stroke="#ffe39a" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".7"/>
+      <path d="M42 19 C40 24 34 26 31 25 C34 22 36 20 38 18Z" fill="#ffb23a"/>
+      <path d="M49 10 C51 14 51 20 49 24" stroke="#c06c10" stroke-width="1" fill="none"/>
+      <circle cx="54" cy="14" r="2.3" fill="#fff"/>
+      <circle cx="54.5" cy="14" r="1.3" fill="#1f3a2e"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="login" hidden>
+  <div class="login-box">
+    <svg class="koi" aria-hidden="true"><use href="#koi"/></svg>
+    <h1><span class="hanko">学</span> Study group</h1>
+    <p>Enter your name and passkey. New here? Pick any passkey and your account is made.</p>
+    <input id="name" placeholder="Name" autocomplete="off">
+    <input id="pass" type="password" placeholder="Passkey" autocomplete="off">
+    <div id="err"></div>
+    <button class="btn" id="loginBtn">Log in</button>
+    <button class="linkbtn" id="demoBtn" hidden>Preview with sample data</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <svg class="branch" viewBox="0 0 320 140" aria-hidden="true">
+    <g fill="none" stroke="#9a7761" stroke-linecap="round">
+      <path d="M320 10 C270 28 225 40 185 70 S100 112 44 124" stroke-width="4"/>
+      <path d="M225 40 C215 60 208 78 192 96" stroke-width="2.5"/>
+      <path d="M140 94 C130 74 118 64 102 60" stroke-width="2.5"/>
+      <path d="M268 22 C268 10 258 4 248 0" stroke-width="2.5"/>
+    </g>
+    <use href="#blossom" x="26" y="106" width="30" height="30"/>
+    <use href="#blossom" x="84" y="44" width="28" height="28"/>
+    <use href="#blossom" x="156" y="54" width="32" height="32"/>
+    <use href="#blossom" x="208" y="22" width="26" height="26"/>
+    <use href="#blossom" x="176" y="86" width="24" height="24"/>
+    <use href="#blossom" x="232" y="0" width="22" height="22"/>
+    <use href="#blossom" x="262" y="14" width="26" height="26"/>
+    <use href="#blossom" x="118" y="82" width="20" height="20"/>
+    <circle cx="300" cy="22" r="3" fill="#e58aa0"/>
+    <circle cx="70" cy="96" r="3" fill="#e58aa0"/>
+  </svg>
+  <header>
+    <div>
+      <h1><span class="hanko">学</span> Welcome back to studying</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="who"><span id="me"></span><button class="linkbtn" id="logout">Log out</button></div>
+  </header>
+  <div class="layout">
+    <main class="panel">
+      <h2>Hours studied today</h2>
+      <div id="board"></div>
+      <div class="wish"><span class="jp">千里の道も一歩から</span><span class="en">A journey of a thousand miles begins with one step.</span></div>
+    </main>
+    <aside class="panel">
+      <div class="cal-head">
+        <button id="prev" aria-label="Previous month">&lt;</button>
+        <h2 id="monthTitle"></h2>
+        <button id="next" aria-label="Next month">&gt;</button>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p class="legend">Blossom days: you studied at least 1 hour.</p>
+      <div class="wish"><span class="jp">継続は力なり</span><span class="en">Persistence is power.</span></div>
+    </aside>
+  </div>
+
+  <div class="pondwrap">
+    <div class="pond" aria-label="A pond with two koi swimming in a circle">
+      <svg id="pondSvg" viewBox="0 0 1000 300" preserveAspectRatio="xMidYMid slice" role="img" aria-hidden="true">
+        <defs>
+          <clipPath id="clipBody"><path d="M58 0 C56 -7 46 -11 32 -13 C16 -15 -4 -11 -22 -6 C-32 -4 -38 -3 -42 -2.5 L-42 2.5 C-38 3 -32 4 -22 6 C-4 11 16 15 32 13 C46 11 56 7 58 0Z"/></clipPath>
+
+          <g id="koiWhite">
+            <g transform="translate(-42 0)">
+              <g>
+                <animateTransform attributeName="transform" type="rotate" values="11;-11;11" dur="1.4s" repeatCount="indefinite"/>
+                <path d="M0 -2.5 C-8 -8 -18 -16 -32 -19 C-26 -10 -24 -4 -28 0 C-24 4 -26 10 -32 19 C-18 16 -8 8 0 2.5Z" fill="#fff5e8" fill-opacity=".88" stroke="#e8d5bd" stroke-width=".5"/>
+                <path d="M-3 0 C-12 -4 -19 -9 -27 -14 M-3 0 C-12 4 -19 9 -27 14 M-3 0 L-26 0" stroke="#e4452c" stroke-width=".6" fill="none" opacity=".55"/>
+              </g>
+            </g>
+            <path d="M-8 -9 C-12 -15 -18 -17 -25 -16 C-21 -12 -17 -9 -13 -6Z" fill="#fff5e8" fill-opacity=".85" stroke="#e8d5bd" stroke-width=".4"/>
+            <path d="M-8 9 C-12 15 -18 17 -25 16 C-21 12 -17 9 -13 6Z" fill="#fff5e8" fill-opacity=".85" stroke="#e8d5bd" stroke-width=".4"/>
+            <path d="M33 -11 C29 -20 19 -25 8 -25 C14 -19 18 -13 23 -9Z" fill="#fff5e8" fill-opacity=".88" stroke="#e8d5bd" stroke-width=".4">
+              <animateTransform attributeName="transform" type="rotate" values="0 33 -11;-14 33 -11;0 33 -11" dur="2s" repeatCount="indefinite"/>
+            </path>
+            <path d="M33 11 C29 20 19 25 8 25 C14 19 18 13 23 9Z" fill="#fff5e8" fill-opacity=".88" stroke="#e8d5bd" stroke-width=".4">
+              <animateTransform attributeName="transform" type="rotate" values="0 33 11;14 33 11;0 33 11" dur="2s" repeatCount="indefinite"/>
+            </path>
+            <path d="M58 0 C56 -7 46 -11 32 -13 C16 -15 -4 -11 -22 -6 C-32 -4 -38 -3 -42 -2.5 L-42 2.5 C-38 3 -32 4 -22 6 C-4 11 16 15 32 13 C46 11 56 7 58 0Z" fill="#fbf3e6" stroke="#d9c9b4" stroke-width=".6"/>
+            <g clip-path="url(#clipBody)" fill="#e4452c">
+              <ellipse cx="24" cy="-5" rx="9" ry="6" transform="rotate(-15 24 -5)"/>
+              <ellipse cx="2" cy="4" rx="10" ry="6" transform="rotate(12 2 4)"/>
+              <ellipse cx="-20" cy="-2" rx="7" ry="4.5" transform="rotate(-8 -20 -2)"/>
+              <circle cx="44" cy="3" r="4.2"/>
+              <circle cx="-34" cy="1" r="2.6"/>
+              <path d="M24 -5 C28 -3 30 0 26 2" fill="none" stroke="#c4301a" stroke-width=".6" opacity=".6"/>
+            </g>
+            <path d="M54 -3 C30 -9 0 -8 -26 -4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".45"/>
+            <path d="M57 -2 C60 -4 62 -3 63 -5 M57 2 C60 4 62 3 63 5" stroke="#8a6a58" stroke-width=".6" fill="none"/>
+            <circle cx="46" cy="-6.5" r="1.7" fill="#1f2a24"/>
+            <circle cx="46" cy="6.5" r="1.7" fill="#1f2a24"/>
+          </g>
+
+          <g id="koiRed">
+            <g transform="translate(-42 0)">
+              <g>
+                <animateTransform attributeName="transform" type="rotate" values="-11;11;-11" dur="1.2s" repeatCount="indefinite"/>
+                <path d="M0 -2.5 C-8 -8 -18 -16 -32 -19 C-26 -10 -24 -4 -28 0 C-24 4 -26 10 -32 19 C-18 16 -8 8 0 2.5Z" fill="#ef6a45" fill-opacity=".9" stroke="#b8301a" stroke-width=".5"/>
+                <path d="M-3 0 C-12 -4 -19 -9 -27 -14 M-3 0 C-12 4 -19 9 -27 14 M-3 0 L-26 0" stroke="#fff4e6" stroke-width=".6" fill="none" opacity=".5"/>
+              </g>
+            </g>
+            <path d="M-8 -9 C-12 -15 -18 -17 -25 -16 C-21 -12 -17 -9 -13 -6Z" fill="#ef6a45" fill-opacity=".88" stroke="#b8301a" stroke-width=".4"/>
+            <path d="M-8 9 C-12 15 -18 17 -25 16 C-21 12 -17 9 -13 6Z" fill="#ef6a45" fill-opacity=".88" stroke="#b8301a" stroke-width=".4"/>
+            <path d="M33 -11 C29 -20 19 -25 8 -25 C14 -19 18 -13 23 -9Z" fill="#ef6a45" fill-opacity=".9" stroke="#b8301a" stroke-width=".4">
+              <animateTransform attributeName="transform" type="rotate" values="0 33 -11;-14 33 -11;0 33 -11" dur="1.8s" repeatCount="indefinite"/>
+            </path>
+            <path d="M33 11 C29 20 19 25 8 25 C14 19 18 13 23 9Z" fill="#ef6a45" fill-opacity=".9" stroke="#b8301a" stroke-width=".4">
+              <animateTransform attributeName="transform" type="rotate" values="0 33 11;14 33 11;0 33 11" dur="1.8s" repeatCount="indefinite"/>
+            </path>
+            <path d="M58 0 C56 -7 46 -11 32 -13 C16 -15 -4 -11 -22 -6 C-32 -4 -38 -3 -42 -2.5 L-42 2.5 C-38 3 -32 4 -22 6 C-4 11 16 15 32 13 C46 11 56 7 58 0Z" fill="#d93a22" stroke="#a82a16" stroke-width=".7"/>
+            <g clip-path="url(#clipBody)" fill="#fff4e6">
+              <ellipse cx="28" cy="4" rx="7" ry="5" transform="rotate(10 28 4)"/>
+              <ellipse cx="6" cy="-5" rx="10" ry="5.5" transform="rotate(10 6 -5)"/>
+              <ellipse cx="-16" cy="3" rx="8" ry="4.5" transform="rotate(-6 -16 3)"/>
+              <circle cx="44" cy="-4" r="3.4"/>
+              <circle cx="-32" cy="-1" r="2.6"/>
+            </g>
+            <path d="M54 3 C30 9 0 8 -26 4" stroke="#ff9a78" stroke-width="2" fill="none" stroke-linecap="round" opacity=".5"/>
+            <path d="M57 -2 C60 -4 62 -3 63 -5 M57 2 C60 4 62 3 63 5" stroke="#f3d6c0" stroke-width=".6" fill="none"/>
+            <circle cx="46" cy="-6.5" r="1.7" fill="#1f2a24"/>
+            <circle cx="46" cy="6.5" r="1.7" fill="#1f2a24"/>
+          </g>
+        </defs>
+
+        <rect width="1000" height="300" fill="#1d4a47"/>
+        <g fill="none" stroke="#9fd3cf" stroke-opacity=".12" stroke-width="1.5">
+          <circle cx="500" cy="150" r="110"/>
+          <circle cx="500" cy="150" r="160"/>
+          <circle cx="500" cy="150" r="215"/>
+          <circle cx="500" cy="150" r="275"/>
+        </g>
+        <g fill="none" stroke="#9fd3cf" stroke-width="1.2">
+          <circle cx="250" cy="90" r="2" opacity="0">
+            <animate attributeName="r" from="2" to="40" dur="5s" begin="0s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0;.55;0" dur="5s" begin="0s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="760" cy="215" r="2" opacity="0">
+            <animate attributeName="r" from="2" to="46" dur="6s" begin="2s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0;.5;0" dur="6s" begin="2s" repeatCount="indefinite"/>
+          </circle>
+        </g>
+
+        <g>
+          <animateMotion dur="26s" repeatCount="indefinite" rotate="auto" path="M585 150 C585 105 545 68 500 68 C452 68 412 106 414 152 C416 198 456 234 504 232 C550 230 585 196 585 150Z"/>
+          <g transform="scale(.9)"><use href="#koiWhite"/></g>
+        </g>
+        <g>
+          <animateMotion dur="21s" begin="-9s" repeatCount="indefinite" rotate="auto" path="M548 150 C548 124 526 106 500 106 C474 106 452 126 454 152 C456 178 478 194 504 192 C530 190 548 174 548 150Z"/>
+          <g transform="scale(.8)"><use href="#koiRed"/></g>
+        </g>
+
+        <g transform="translate(86 226) rotate(20)">
+          <circle r="19" fill="#4f8a52" stroke="#3b6d3f" stroke-width="1.2"/>
+          <path d="M0 0 L19 -3" stroke="#1d4a47" stroke-width="2.4"/>
+          <path d="M0 0 L10 9 M0 0 L-9 11 M0 0 L-13 -6" stroke="#6aa56b" stroke-width=".9"/>
+        </g>
+        <g transform="translate(128 256) rotate(-30)">
+          <circle r="13" fill="#5a9a5c" stroke="#3b6d3f" stroke-width="1.1"/>
+          <path d="M0 0 L13 -2" stroke="#1d4a47" stroke-width="2"/>
+        </g>
+        <g transform="translate(902 72) rotate(60)">
+          <circle r="18" fill="#4f8a52" stroke="#3b6d3f" stroke-width="1.2"/>
+          <path d="M0 0 L18 -3" stroke="#1d4a47" stroke-width="2.4"/>
+          <path d="M0 0 L9 9 M0 0 L-9 10 M0 0 L-12 -6" stroke="#6aa56b" stroke-width=".9"/>
+        </g>
+        <g transform="translate(944 104) rotate(-10)">
+          <circle r="12" fill="#5a9a5c" stroke="#3b6d3f" stroke-width="1.1"/>
+          <path d="M0 0 L12 -2" stroke="#1d4a47" stroke-width="2"/>
+        </g>
+        <g transform="translate(862 252) rotate(100)">
+          <circle r="16" fill="#4f8a52" stroke="#3b6d3f" stroke-width="1.2"/>
+          <path d="M0 0 L16 -3" stroke="#1d4a47" stroke-width="2.2"/>
+        </g>
+        <use href="#blossom" x="76" y="214" width="20" height="20"/>
+        <use href="#blossom" x="892" y="62" width="19" height="19"/>
+        <use href="#blossom" x="852" y="242" width="17" height="17"/>
+      </svg>
+      <div id="pondIns"></div>
+    </div>
+  </div>
+
+  <footer>
+    <label for="hrs">Add hours studied today</label>
+    <input id="hrs" type="number" step="0.25" placeholder="1.5">
+    <button class="btn sakura" id="addBtn">Add hours</button>
+    <span class="fw"><span class="serif">七転び八起き</span><span>Fall seven times, rise eight.</span></span>
+  </footer>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+  // 1) Paste your own Firebase config here (see setup steps)
+  const firebaseConfig = {
+    apiKey: "AIzaSyBsEgQTReYISQ4vHeRIWADRT1IR_dda0Wk",
+    authDomain: "study-grp-page.firebaseapp.com",
+    projectId: "study-grp-page"
+  };
+  const configured = firebaseConfig.apiKey !== "PASTE_HERE";
+  let db = null;
+  if (configured) { firebase.initializeApp(firebaseConfig); db = firebase.firestore(); }
+
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, "0");
+  const dstr = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const KANJI = ["一月","二月","三月","四月","五月","六月","七月","八月","九月","十月","十一月","十二月"];
+
+  let meId = null, users = [], todayHours = {}, myLogs = {}, demo = false;
+  let view = new Date(); view.setDate(1);
+  let unsubs = [];
+
+  // ---------- petals ----------
+  (function () {
+    for (let i = 0; i < 9; i++) {
+      const p = document.createElement("div");
+      p.className = "petal";
+      p.style.left = (Math.random() * 100) + "vw";
+      p.style.animationDuration = (16 + Math.random() * 12) + "s";
+      p.style.animationDelay = (-Math.random() * 20) + "s";
+      const s = 8 + Math.random() * 7;
+      p.style.width = s + "px"; p.style.height = (s * .8) + "px";
+      document.body.appendChild(p);
+    }
+  })();
+
+  // ---------- good-luck inscriptions in random places ----------
+  (function () {
+    const FIXED = ["千里の道も一歩から", "継続は力なり", "七転び八起き"];
+    const POOL = [
+      ["福", "Good fortune"], ["幸運を", "Good luck"], ["一期一会", "Treasure every moment"],
+      ["笑う門には福来る", "Fortune visits a smiling home"], ["頑張れ", "Do your best"],
+      ["努力は裏切らない", "Effort never betrays you"], ["大吉", "Great blessing"],
+      ["初心忘るべからず", "Keep your beginner's mind"], ["今日も一歩ずつ", "One step at a time today"],
+      ["千里の道も一歩から", "Every journey starts with one step"], ["継続は力なり", "Persistence is power"], ["七転び八起き", "Fall seven times, rise eight"]
+    ];
+    const rest = POOL.filter(p => FIXED.indexOf(p[0]) === -1);
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = rest[i]; rest[i] = rest[j]; rest[j] = t;
+    }
+    $("sub").innerHTML = '<span class="serif">' + rest[0][0] + '</span><span>' + rest[0][1] + '</span>';
+    const zones = [
+      { side: "left", o: [3, 9] },
+      { side: "right", o: [3, 9] },
+      { side: Math.random() < .5 ? "left" : "right", o: [13, 20] }
+    ];
+    zones.forEach(function (z, i) {
+      const w = rest[i + 1];
+      const el = document.createElement("div");
+      el.className = "ins";
+      el.style[z.side] = (z.o[0] + Math.random() * (z.o[1] - z.o[0])) + "%";
+      el.style.top = (4 + Math.random() * 16) + "%";
+      el.innerHTML = '<span class="jp">' + w[0] + '</span><span class="en">' + w[1] + '</span>';
+      $("pondIns").appendChild(el);
+    });
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      try { $("pondSvg").pauseAnimations(); } catch (e) {}
+    }
+  })();
+
+  // ---------- login ----------
+  async function login() {
+    const name = $("name").value.trim(), pass = $("pass").value;
+    if (!name || !pass) { $("err").textContent = "Enter a name and a passkey."; return; }
+    if (!configured) { $("err").textContent = "Add your Firebase config first, or use the sample preview."; return; }
+    $("err").textContent = "";
+    try {
+      const id = name.toLowerCase();
+      const ref = db.collection("users").doc(id);
+      const snap = await ref.get();
+      let display = name;
+      if (snap.exists) {
+        if (snap.data().pass !== pass) { $("err").textContent = "Wrong passkey. Try again."; return; }
+        display = snap.data().name;
+      } else {
+        await ref.set({ name: name, pass: pass });
+      }
+      localStorage.setItem("sg_id", id);
+      localStorage.setItem("sg_name", display);
+      start(id, display);
+    } catch (e) {
+      $("err").textContent = "Couldn't reach the database. Check the Firebase setup.";
+      console.error(e);
+    }
+  }
+
+  function logout() {
+    unsubs.forEach(u => u()); unsubs = [];
+    localStorage.removeItem("sg_id"); localStorage.removeItem("sg_name");
+    meId = null; users = []; todayHours = {}; myLogs = {}; demo = false;
+    $("app").hidden = true; $("login").hidden = false;
+    $("pass").value = "";
+  }
+
+  // ---------- data ----------
+  function start(id, name) {
+    meId = id;
+    $("me").textContent = name;
+    $("login").hidden = true; $("app").hidden = false;
+    unsubs.forEach(u => u()); unsubs = [];
+
+    unsubs.push(db.collection("users").onSnapshot(s => {
+      users = s.docs.map(d => ({ id: d.id, name: d.data().name }));
+      renderBoard();
+    }));
+    unsubs.push(db.collection("logs").where("date", "==", dstr(new Date())).onSnapshot(s => {
+      todayHours = {};
+      s.docs.forEach(d => { todayHours[d.data().uid] = d.data().hours; });
+      renderBoard();
+    }));
+    unsubs.push(db.collection("logs").where("uid", "==", id).onSnapshot(s => {
+      myLogs = {};
+      s.docs.forEach(d => { myLogs[d.data().date] = d.data().hours; });
+      renderGrid();
+    }));
+    renderGrid();
+  }
+
+  function startDemo() {
+    demo = true; meId = "you";
+    $("me").textContent = "You";
+    $("login").hidden = true; $("app").hidden = false;
+    users = [{id:"aarav",name:"Aarav"},{id:"meera",name:"Meera"},{id:"you",name:"You"},{id:"isha",name:"Isha"},{id:"kabir",name:"Kabir"}];
+    todayHours = { aarav: 3.5, meera: 2.5, you: 1.5, isha: 1, kabir: 0 };
+    myLogs = {};
+    const now = new Date();
+    for (let d = 1; d <= now.getDate(); d++) {
+      if (d % 7 === 0 || d % 7 === 5) continue;
+      myLogs[now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(d)] = 1 + (d % 3) * 0.5;
+    }
+    renderBoard(); renderGrid();
+  }
+
+  async function addHours() {
+    const h = parseFloat($("hrs").value);
+    if (!h) return;
+    const t = dstr(new Date());
+    if (demo) {
+      todayHours[meId] = (todayHours[meId] || 0) + h;
+      myLogs[t] = (myLogs[t] || 0) + h;
+      $("hrs").value = ""; renderBoard(); renderGrid(); return;
+    }
+    await db.collection("logs").doc(meId + "_" + t).set(
+      { uid: meId, date: t, hours: firebase.firestore.FieldValue.increment(h) },
+      { merge: true }
+    );
+    $("hrs").value = "";
+  }
+
+  // ---------- render ----------
+  function renderBoard() {
+    const rows = users.map(u => ({ id: u.id, name: u.name, h: Math.max(0, todayHours[u.id] || 0) }))
+                      .sort((a, b) => b.h - a.h || a.name.localeCompare(b.name));
+    const max = Math.max(1, ...rows.map(r => r.h));
+    const el = $("board");
+    el.innerHTML = "";
+    if (!rows.length) { el.innerHTML = '<p class="empty">No one has joined yet. Share the link with your group.</p>'; return; }
+    rows.forEach(r => {
+      const row = document.createElement("div");
+      row.className = "row" + (r.id === meId ? " me" : "");
+      const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = r.name;
+      const tube = document.createElement("div"); tube.className = "tube";
+      const fill = document.createElement("div"); fill.className = "fill"; fill.style.width = (r.h / max * 100) + "%";
+      fill.innerHTML = '<svg class="gf" aria-hidden="true"><use href="#goldfish"/></svg>';
+      tube.appendChild(fill);
+      const hr = document.createElement("div"); hr.className = "hr"; hr.textContent = (+r.h.toFixed(2)) + " h";
+      row.append(nm, tube, hr);
+      el.appendChild(row);
+    });
+  }
+
+  function renderGrid() {
+    const y = view.getFullYear(), m = view.getMonth();
+    $("monthTitle").innerHTML = view.toLocaleString("en", { month: "long", year: "numeric" }) + "<small>" + KANJI[m] + "</small>";
+    const g = $("grid"); g.innerHTML = "";
+    ["S", "M", "T", "W", "T", "F", "S"].forEach(d => {
+      const c = document.createElement("div"); c.className = "dow"; c.textContent = d; g.appendChild(c);
+    });
+    const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+    for (let i = 0; i < first; i++) g.appendChild(document.createElement("div"));
+    const today = dstr(new Date());
+    for (let d = 1; d <= days; d++) {
+      const key = y + "-" + pad(m + 1) + "-" + pad(d);
+      const c = document.createElement("div");
+      c.className = "day";
+      if ((myLogs[key] || 0) >= 1) c.classList.add("done");
+      if (key === today) c.classList.add("today");
+      if (key > today) c.classList.add("future");
+      c.textContent = d;
+      g.appendChild(c);
+    }
+  }
+
+  // ---------- events ----------
+  $("loginBtn").onclick = login;
+  $("demoBtn").onclick = startDemo;
+  $("pass").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+  $("logout").onclick = logout;
+  $("addBtn").onclick = addHours;
+  $("hrs").addEventListener("keydown", e => { if (e.key === "Enter") addHours(); });
+  $("prev").onclick = () => { view.setMonth(view.getMonth() - 1); renderGrid(); };
+  $("next").onclick = () => { view.setMonth(view.getMonth() + 1); renderGrid(); };
+
+  // stay logged in on this device
+  const savedId = localStorage.getItem("sg_id");
+  if (configured && savedId) start(savedId, localStorage.getItem("sg_name") || savedId);
+  else { $("login").hidden = false; if (!configured) $("demoBtn").hidden = false; }
+</script>
+</body>
+</html>
